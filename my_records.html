@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>我的记录 - 农业大数据平台</title>
+    <!-- 引入 GSAP 动画库 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <style>
+        /* ================== 全局重置与基础样式 ================== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: #f0f2f5;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            color: #333;
+            min-height: 100vh;
+        }
+
+        a {
+            text-decoration: none;
+            color: inherit;
+        }
+
+        /* ================== 顶部导航菜单 ================== */
+        .nav-menu {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 1000;
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.5);
+            border-radius: 40px;
+            display: flex;
+            align-items: center;
+            gap: 1.5rem;
+            list-style: none;
+            padding: 12px 40px;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.05);
+        }
+
+        .nav-item {
+            position: relative;
+            list-style: none;
+            padding: 5px 10px;
+        }
+
+        .nav-link {
+            color: #333;
+            font-size: 1.05rem;
+            font-weight: 500;
+            padding: 6px 8px;
+            display: inline-block;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            position: relative;
+        }
+
+        .nav-link::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            width: 0;
+            height: 2px;
+            background-color: #4CAF50;
+            transition: all 0.3s ease;
+            transform: translateX(-50%);
+        }
+
+        .nav-item:hover .nav-link::after,
+        .nav-item.active .nav-link::after {
+            width: 80%;
+        }
+
+        .nav-item:hover .nav-link,
+        .nav-item.active .nav-link {
+            color: #4CAF50;
+        }
+
+        /* 下拉菜单 */
+        .dropdown {
+            position: absolute;
+            top: 100%;
+            left: 50%;
+            transform: translateX(-50%) translateY(20px);
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(15px);
+            min-width: 130px;
+            border-radius: 12px;
+            padding: 10px 0;
+            list-style: none;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.4s;
+            margin-top: 15px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.1);
+            border: 1px solid rgba(0, 0, 0, 0.05);
+            z-index: 1001;
+        }
+
+        .nav-item::before {
+            content: '';
+            position: absolute;
+            top: 100%;
+            left: 0;
+            width: 100%;
+            height: 30px;
+        }
+
+        .nav-item:hover .dropdown {
+            opacity: 1;
+            visibility: visible;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        .dropdown li {
+            padding: 12px 24px;
+            color: #555;
+            text-align: center;
+            transition: 0.3s;
+        }
+
+        .dropdown li:hover {
+            color: #4CAF50;
+            background: rgba(76, 175, 80, 0.05);
+        }
+
+        /* ================== 主体布局 (侧边栏 + 内容区) ================== */
+        .dashboard {
+            display: flex;
+            max-width: 1200px;
+            margin: 120px auto 50px;
+            gap: 30px;
+            padding: 0 20px;
+        }
+
+        /* 侧边栏：个人信息 */
+        .sidebar {
+            width: 300px;
+            background: #fff;
+            border-radius: 20px;
+            padding: 30px 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.03);
+            height: fit-content;
+            text-align: center;
+        }
+
+        .avatar {
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #A8E063, #56AB2F);
+            margin: 0 auto 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            font-size: 2.5rem;
+            font-weight: bold;
+            box-shadow: 0 8px 20px rgba(86, 171, 47, 0.3);
+        }
+
+        .user-name {
+            font-size: 1.5rem;
+            margin-bottom: 5px;
+            color: #333;
+        }
+
+        .user-role {
+            color: #888;
+            font-size: 0.9rem;
+            margin-bottom: 30px;
+        }
+
+        .side-menu {
+            list-style: none;
+            text-align: left;
+        }
+
+        .side-menu li {
+            padding: 15px 20px;
+            margin-bottom: 10px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: 0.3s;
+            color: #555;
+            font-weight: 500;
+        }
+
+        .side-menu li:hover,
+        .side-menu li.active {
+            background: rgba(76, 175, 80, 0.1);
+            color: #4CAF50;
+        }
+
+        /* 主内容区：记录列表 */
+        .main-content {
+            flex: 1;
+            background: #fff;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.03);
+        }
+
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            border-bottom: 2px solid #f0f2f5;
+            padding-bottom: 15px;
+        }
+
+        .section-header h2 {
+            font-size: 1.5rem;
+            color: #333;
+        }
+
+        .record-list {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .record-item {
+            border: 1px solid #eee;
+            border-radius: 12px;
+            padding: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: 0.3s;
+            background: #fafafa;
+        }
+
+        .record-item:hover {
+            transform: translateX(10px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.05);
+            border-color: #4CAF50;
+            background: #fff;
+        }
+
+        .record-info h4 {
+            color: #333;
+            margin-bottom: 8px;
+            font-size: 1.2rem;
+        }
+
+        .record-info p {
+            color: #777;
+            font-size: 0.9rem;
+        }
+
+        .record-status {
+            text-align: right;
+        }
+
+        .record-status .date {
+            color: #999;
+            font-size: 0.85rem;
+            margin-bottom: 5px;
+            display: block;
+        }
+
+        .badge {
+            background: #E8F5E9;
+            color: #2E7D32;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: bold;
+        }
+
+        @media (max-width: 768px) {
+            .dashboard {
+                flex-direction: column;
+            }
+
+            .sidebar {
+                width: 100%;
+            }
+
+            .record-item {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 15px;
+            }
+
+            .record-status {
+                text-align: left;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- 导航栏 -->
+    <ul class="nav-menu">
+        <li class="nav-item">
+            <a href="HomeWeb.html"><span class="nav-link">首页</span></a>
+        </li>
+        <li class="nav-item">
+            <a href="agriculture_overview.html">
+                <span class="nav-link">农业概况</span>
+            </a>
+            <ul class="dropdown">
+                <li><a href="agriculture_overview.html#history">种植布局</a></li>
+                <li><a href="agriculture_overview.html#modern">产量品质</a></li>
+                <li><a href="agriculture_overview.html#tech">灾害影响</a></li>
+                <li><a href="agriculture_overview.html#future">发展现状</a></li>
+            </ul>
+        </li>
+        <li class="nav-item">
+            <!-- 数据分析点击后网页跳转 -->
+            <a href="DateWeb.html"><span class="nav-link">数据分析</span></a>
+        </li>
+        <li class="nav-item">
+            <a href="online_prediction.html">
+                <span class="nav-link">在线预测</span>
+            </a>
+            <ul class="dropdown">
+                <li><a href="online_prediction.html#yield">产量预测</a></li>
+                <li><a href="online_prediction.html#price">价格走势</a></li>
+                <li><a href="online_prediction.html#weather">灾害预警</a></li>
+                <li><a href="online_prediction.html#market">市场分析</a></li>
+            </ul>
+        </li>
+        <li class="nav-item">
+            <a href="province_info.html">
+                <span class="nav-link">省份信息</span>
+            </a>
+            <ul class="dropdown">
+                <li><a href="province_info.html#north">华北地区</a></li>
+                <li><a href="province_info.html#east">华东地区</a></li>
+                <li><a href="province_info.html#west">东北地区</a></li>
+            </ul>
+        </li>
+        <li class="nav-item active">
+            <a href="my_records.html">
+                <span class="nav-link">我的记录</span>
+            </a>
+            <ul class="dropdown">
+                <li><a href="#profile">个人中心</a></li>
+                <li><a href="#history">历史查询</a></li>
+                <li><a href="#favorites">我的收藏</a></li>
+                <li><a href="#settings">系统设置</a></li>
+            </ul>
+        </li>
+    </ul>
+
+    <!-- 个人中心面板 -->
+    <div class="dashboard">
+        <!-- 侧边栏 -->
+        <aside class="sidebar" id="profile">
+            <div class="avatar">农</div>
+            <h3 class="user-name">智慧农人</h3>
+            <p class="user-role">高级用户 / 种植大户</p>
+
+            <ul class="side-menu">
+                <li class="active" data-target="history">历史预测记录</li>
+                <li data-target="farmland">我的农田数据</li>
+                <li id="favorites" data-target="price">关注的价格行情</li>
+                <li id="settings" data-target="security">账号与安全设置</li>
+            </ul>
+        </aside>
+
+        <!-- 主内容区 -->
+        <main class="main-content">
+            <!-- 历史预测记录面板 -->
+            <div id="history-panel" class="content-panel active">
+                <div class="section-header">
+                    <h2>近期预测记录</h2>
+                    <span style="color: #4CAF50; cursor: pointer;">查看全部</span>
+                </div>
+
+                <div class="record-list">
+                    <div class="record-item gs-item">
+                        <div class="record-info">
+                            <h4>哈尔滨市 - 冬小麦产量预测</h4>
+                            <p>种植面积: 500亩 | 投入成本: 150,000元 | 气象: 风调雨顺</p>
+                        </div>
+                        <div class="record-status">
+                            <span class="date">2023-10-24 14:30</span>
+                            <span class="badge">预测产值: 450,000元</span>
+                        </div>
+                    </div>
+
+                    <div class="record-item gs-item">
+                        <div class="record-info">
+                            <h4>伊春市 - 夏玉米产量预测</h4>
+                            <p>种植面积: 200亩 | 投入成本: 60,000元 | 气象: 轻度干旱</p>
+                        </div>
+                        <div class="record-status">
+                            <span class="date">2023-09-15 09:15</span>
+                            <span class="badge" style="background:#FFF3E0; color:#E65100;">需注意灌溉</span>
+                        </div>
+                    </div>
+
+                    <div class="record-item gs-item">
+                        <div class="record-info">
+                            <h4>黑龙江省 - 大豆市场价格走势</h4>
+                            <p>查询类型: 市场价格趋势 | 周期: 未来3个月</p>
+                        </div>
+                        <div class="record-status">
+                            <span class="date">2023-08-01 16:45</span>
+                            <span class="badge" style="background:#E3F2FD; color:#EF6C00;">价格看涨</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 我的农田数据面板 -->
+            <div id="farmland-panel" class="content-panel" style="display: none;">
+                <div class="section-header">
+                    <h2>我的农田数据</h2>
+                    <span style="color: #4CAF50; cursor: pointer;">+ 添加农田</span>
+                </div>
+                <div class="record-list">
+                    <div class="record-item gs-item">
+                        <div class="record-info">
+                            <h4>1号地块 - 优质水稻试验田</h4>
+                            <p>位置: 黑龙江省大庆市 | 面积: 150亩 | 土壤类型: 水稻土</p>
+                        </div>
+                        <div class="record-status">
+                            <span class="date">当前状态: 拔节期</span>
+                            <span class="badge" style="background:#E8F5E9; color:#2E7D32;">生长良好</span>
+                        </div>
+                    </div>
+                    <div class="record-item gs-item">
+                        <div class="record-info">
+                            <h4>2号地块 - 有机蔬菜大棚</h4>
+                            <p>位置: 黑龙江省牡丹江市 | 面积: 50亩 | 设施: 智能温控</p>
+                        </div>
+                        <div class="record-status">
+                            <span class="date">当前状态: 采摘期</span>
+                            <span class="badge" style="background:#E8F5E9; color:#2E7D32;">适宜采摘</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 关注的价格行情面板 -->
+            <div id="price-panel" class="content-panel" style="display: none;">
+                <div class="section-header">
+                    <h2>关注的价格行情</h2>
+                    <span style="color: #4CAF50; cursor: pointer;">管理关注</span>
+                </div>
+                <div class="record-list">
+                    <div class="record-item gs-item">
+                        <div class="record-info">
+                            <h4>大豆 (现货)</h4>
+                            <p>产地: 黑龙江 | 规格: 一等品 | 较昨日: <span style="color: red;">+1.2% ↑</span></p>
+                        </div>
+                        <div class="record-status">
+                            <span class="date">更新时间: 今日 08:30</span>
+                            <span class="badge" style="font-size: 1.1rem;">5,200 元/吨</span>
+                        </div>
+                    </div>
+                    <div class="record-item gs-item">
+                        <div class="record-info">
+                            <h4>玉米 (期货)</h4>
+                            <p>合约: 2405 | 交易所: 大商所 | 较昨日: <span style="color: green;">-0.5% ↓</span></p>
+                        </div>
+                        <div class="record-status">
+                            <span class="date">更新时间: 今日 15:00</span>
+                            <span class="badge" style="font-size: 1.1rem; background:#FFF3E0; color:#E65100;">2,450
+                                元/吨</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 账号与安全设置面板 -->
+            <div id="security-panel" class="content-panel" style="display: none;">
+                <div class="section-header">
+                    <h2>账号与安全设置</h2>
+                </div>
+                <div class="record-list">
+                    <div class="record-item gs-item" style="cursor: pointer;">
+                        <div class="record-info">
+                            <h4>修改密码</h4>
+                            <p>定期修改密码有助于保护账号安全</p>
+                        </div>
+                        <div class="record-status">
+                            <span style="color: #4CAF50; font-size: 1.2rem;">&gt;</span>
+                        </div>
+                    </div>
+                    <div class="record-item gs-item" style="cursor: pointer;">
+                        <div class="record-info">
+                            <h4>绑定手机号</h4>
+                            <p>当前绑定: 138****8888</p>
+                        </div>
+                        <div class="record-status">
+                            <span style="color: #4CAF50; font-size: 1.2rem;">&gt;</span>
+                        </div>
+                    </div>
+                    <div class="record-item gs-item" style="cursor: pointer;">
+                        <div class="record-info">
+                            <h4>实名认证</h4>
+                            <p>已认证: 张*三 (370***********1234)</p>
+                        </div>
+                        <div class="record-status">
+                            <span class="badge" style="background:#E8F5E9; color:#2E7D32;">已认证</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            // 侧边栏入场动画
+            gsap.from(".sidebar", {
+                x: -50,
+                opacity: 0,
+                duration: 1,
+                ease: "power3.out"
+            });
+
+            // 初始面板动画
+            playPanelAnimation("#history-panel");
+
+            // 菜单切换逻辑
+            const menuItems = document.querySelectorAll(".side-menu li");
+            const panels = document.querySelectorAll(".content-panel");
+
+            menuItems.forEach(item => {
+                item.addEventListener("click", () => {
+                    // 移除所有菜单的高亮
+                    menuItems.forEach(m => m.classList.remove("active"));
+                    // 为当前点击的菜单添加高亮
+                    item.classList.add("active");
+
+                    // 隐藏所有面板
+                    panels.forEach(p => p.style.display = "none");
+
+                    // 获取目标面板并显示
+                    const targetId = item.getAttribute("data-target") + "-panel";
+                    const targetPanel = document.getElementById(targetId);
+
+                    if (targetPanel) {
+                        targetPanel.style.display = "block";
+                        // 播放新面板的动画
+                        playPanelAnimation("#" + targetId);
+                    }
+                });
+            });
+
+            // 封装面板入场动画函数，使每次切换都有丝滑效果
+            function playPanelAnimation(panelSelector) {
+                // 重置透明度和位置，确保动画每次都能触发
+                gsap.set(`${panelSelector} .gs-item`, { y: 30, opacity: 0 });
+
+                // 播放错落入场动画
+                gsap.to(`${panelSelector} .gs-item`, {
+                    y: 0,
+                    opacity: 1,
+                    duration: 0.6,
+                    stagger: 0.15,
+                    ease: "power2.out"
+                });
+            }
+        });
+    </script>
+</body>
+
+</html>

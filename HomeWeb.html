@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>互动菜单 - 视频背景</title>
+    <style>
+        /* 极简重置，只做菜单必需样式，无任何多余操作 */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            /* 保证页面满屏且无滚动条干扰，保持视觉统一 */
+            min-height: 100vh;
+            background-color: #000;
+            /* 现代化系统字体栈，保证文字清晰美观 */
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            position: relative;
+            z-index: 1;
+            overflow: hidden;
+            /* 防止因为动画溢出出现滚动条 */
+        }
+
+        /* 视频背景容器：固定定位，铺满全屏，位于最底层，循环播放，无控件，整洁 */
+        .video-background {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;   /* 视频覆盖整个屏幕，保持比例裁剪，画面整洁无黑边 */
+            z-index: -2;         /* 置于所有内容之后 */
+            pointer-events: none; /* 让视频不干扰任何鼠标事件，确保菜单可点，且无交互控件 */
+        }
+
+        /* ================== 顶部导航菜单区域 ================== */
+        .nav-menu {
+            position: absolute;
+            top: 30px;
+            /* 增加顶部间距，更显大气 */
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 1000;
+            /* 玻璃拟物化 (Glassmorphism) 风格背景，提升官网高级感 */
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 40px;
+            /* 圆角胶囊形状 */
+            display: flex;
+            align-items: center;
+            gap: 1.5rem;
+            list-style: none;
+            padding: 12px 40px;
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.3);
+            /* 柔和的阴影增加立体感 */
+        }
+
+        .nav-item {
+            position: relative;
+            list-style: none;
+            padding: 5px 10px;
+        }
+
+        /* 一级导航链接文字样式 */
+        .nav-link {
+            color: #ffffff;
+            font-size: 1.05rem;
+            font-weight: 500;
+            letter-spacing: 1px;
+            padding: 6px 8px;
+            display: inline-block;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            white-space: nowrap;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+            /* 文字发光阴影，增强对比度 */
+            position: relative;
+        }
+
+        /* 鼠标悬停时的下划线动画效果 */
+        .nav-link::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            width: 0;
+            height: 2px;
+            background-color: #fff;
+            transition: all 0.3s ease;
+            transform: translateX(-50%);
+            border-radius: 2px;
+        }
+
+        .nav-item:hover .nav-link::after {
+            width: 80%;
+            /* 悬停时展开下划线 */
+        }
+
+        .nav-item:hover .nav-link {
+            color: #f0f0f0;
+            transform: translateY(-2px);
+            /* 轻微上浮，增加互动感 */
+        }
+
+        /* ================== 下拉菜单区域 ================== */
+        .dropdown {
+            position: absolute;
+            top: 100%;
+            left: 50%;
+            transform: translateX(-50%) translateY(20px);
+            /* 初始位置偏下 */
+            /* 下拉菜单同样采用高级的磨砂玻璃材质 */
+            background: rgba(15, 15, 15, 0.75);
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            min-width: 130px;
+            border-radius: 12px;
+            padding: 10px 0;
+            list-style: none;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.4s cubic-bezier(0.165, 0.84, 0.44, 1);
+            /* 丝滑的贝塞尔曲线过渡 */
+            margin-top: 15px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.4);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            z-index: 1001;
+        }
+
+        /* 隐形桥接区：防止鼠标从主菜单移向下拉菜单时因间隙导致下拉菜单消失 */
+        .nav-item::before {
+            content: '';
+            position: absolute;
+            top: 100%;
+            left: 0;
+            width: 100%;
+            height: 30px;
+            background: transparent;
+        }
+
+        /* 悬停父级时，下拉菜单浮现并上移 */
+        .nav-item:hover .dropdown {
+            opacity: 1;
+            visibility: visible;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        /* 下拉项样式 */
+        .dropdown li {
+            padding: 12px 24px;
+            color: rgba(255,255,255,0.85);
+            font-size: 0.95rem;
+            white-space: nowrap;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            text-align: center;
+            letter-spacing: 0.5px;
+        }
+
+        /* 下拉项悬停样式：背景微亮，文字变纯白，轻微放大 */
+        .dropdown li:hover {
+            color: #ffffff;
+            background-color: rgba(255, 255, 255, 0.15);
+            transform: scale(1.05);
+        }
+
+        /* 针对包含链接的下拉项，确保可点击区域填满 */
+        .dropdown li a {
+            display: block;
+            width: 100%;
+            height: 100%;
+            color: rgba(255, 255, 255, 0.85);  /* 新增：覆盖默认链接蓝色 */
+            text-decoration: none;              /* 新增：去掉下划线 */
+        }
+
+        /* ================== 响应式导航栏 ================== */
+        @media (max-width: 900px) {
+            .nav-menu {
+                gap: 1rem;
+                padding: 10px 20px;
+                top: 20px;
+            }
+
+            .nav-link {
+                font-size: 0.9rem;
+            }
+
+            .dropdown li {
+                padding: 10px 16px;
+                font-size: 0.85rem;
+            }
+        }
+
+        /* ================== 3D 轮播图区域 ================== */
+        .shell {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 60vw;
+            height: 40vw;
+            max-width: 380px;
+            max-height: 250px;
+            perspective: 1000px;
+            /* 景深，强化 3D 效果 */
+            transform-origin: center;
+            margin-top: -30px;
+            /* 整体略微上移，给底部搜索框留足空间 */
+        }
+
+        .content {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            transform-origin: center;
+            transform-style: preserve-3d;
+            transform: translateZ(-30vw) rotateY(0);
+            /* 优化动画贝塞尔曲线，使其转动更加平滑流畅 */
+            animation: carousel 12s infinite cubic-bezier(0.77, 0, 0.175, 1) forwards;
+        }
+
+        .item {
+            position: absolute;
+            width: 60vw;
+            height: 40vw;
+            max-width: 380px;
+            max-height: 250px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            /* 加深阴影提升质感 */
+            border-radius: 12px;
+            /* 圆角增加现代感 */
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            /* 细微高光边框 */
+            background-size: cover;
+            background-position: center;
+            /* 底部倒影效果，增强空间感 */
+            -webkit-box-reflect: below 20px -webkit-linear-gradient(transparent 50%, rgba(255, 255, 255, 0.25));
+            transition: all 0.5s ease;
+        }
+
+        /* 悬停时暂停动画，放大当前图片 */
+        .content:hover {
+            animation-play-state: paused;
+        }
+
+        .item:hover {
+            box-shadow: 0 15px 40px rgba(255, 255, 255, 0.2);
+        }
+
+        .item:nth-child(1) {
+            background-image: url("https://tse3-mm.cn.bing.net/th/id/OIP-C.fMRSoJZWohAOZWQAr5Sj6wHaE7?w=228&h=180&c=7&r=0&o=7&dpr=1.3&pid=1.7&rm=3");
+            transform: rotateY(0) translateZ(35vw);
+        }
+
+        .item:nth-child(2) {
+            background-image: url("https://img95.699pic.com/photo/60094/4778.jpg_wh860.jpg");
+            transform: rotateY(120deg) translateZ(35vw);
+        }
+
+        .item:nth-child(3) {
+            background-image: url("https://tse3-mm.cn.bing.net/th/id/OIP-C.61BE7RiT_-v-sieL0PqisQAAAA?w=276&h=184&c=7&r=0&o=7&dpr=1.3&pid=1.7&rm=3");
+            transform: rotateY(240deg) translateZ(35vw);
+        }
+
+        @keyframes carousel {
+
+            0%,
+            17.5% {
+                transform: translateZ(-35vw) rotateY(0);
+            }
+
+            27.5%,
+            45% {
+                transform: translateZ(-35vw) rotateY(-120deg);
+            }
+
+            55%,
+            72.5% {
+                transform: translateZ(-35vw) rotateY(-240deg);
+            }
+
+            82.5%,
+            100% {
+                transform: translateZ(-35vw) rotateY(-360deg);
+            }
+        }
+
+
+        /* ========== 搜索栏样式 ========== */
+       /* .search-container {
+            position: absolute;
+            bottom: 15%;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 100;
+            width: auto;
+            min-width: 500px;
+            max-width: 90vw;
+        }
+
+        .search-box {
+            display: flex;
+            align-items: center;
+             同样采用磨砂玻璃材质，与导航栏呼应
+            background: rgba(0, 0, 0, 0.45);
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            border-radius: 60px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            padding: 6px 6px 6px 24px;
+            transition: all 0.4s cubic-bezier(0.165, 0.84, 0.44, 1);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.3);
+        }
+
+         聚焦或悬停时提亮搜索框
+        .search-box:hover,
+        .search-box:focus-within {
+            background: rgba(0, 0, 0, 0.65);
+            border-color: rgba(255, 255, 255, 0.4);
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.4);
+            transform: translateY(-2px);
+        }
+
+        .search-input {
+            flex: 1;
+            background: transparent;
+            border: none;
+            outline: none;
+            color: #ffffff;
+            font-size: 1.05rem;
+            padding: 12px 0;
+            font-weight: 400;
+            letter-spacing: 0.5px;
+        }
+
+        .search-input::placeholder {
+            color: rgba(255, 255, 255, 0.6);
+            font-size: 0.95rem;
+            transition: color 0.3s;
+        }
+
+        .search-input:focus::placeholder {
+            color: rgba(255, 255, 255, 0.3);
+        }
+
+        .search-btn {
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.05));
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 50px;
+            padding: 10px 28px;
+            margin-left: 12px;
+            color: #ffffff;
+            font-size: 1rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(5px);
+            white-space: nowrap;
+        }
+
+        .search-btn:hover {
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0.1));
+            border-color: rgba(255, 255, 255, 0.4);
+            transform: scale(0.96);
+             点击微缩效果
+            box-shadow: 0 4px 15px rgba(255, 255, 255, 0.1);
+        }
+
+         ================== 响应式搜索栏 ==================
+        @media (max-width: 768px) {
+            .search-container {
+                bottom: 12%;
+                min-width: 320px;
+            }
+
+            .search-box {
+                padding: 4px 4px 4px 18px;
+            }
+
+            .search-input {
+                padding: 10px 0;
+                font-size: 0.95rem;
+            }
+
+            .search-btn {
+                padding: 8px 20px;
+                font-size: 0.9rem;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .search-container {
+                min-width: 280px;
+                bottom: 10%;
+            }
+        }*/
+    </style>
+</head>
+<body>
+
+<!-- 视频背景：设置为循环播放、静音（自动播放策略必须静音）、自动播放，无控件，整洁覆盖全屏 -->
+<video class="video-background" autoplay loop muted playsinline>
+    <source src="video/blackground.mp4" type="video/mp4">
+    <!-- 如果视频地址加载失败，不显示任何错误文案或备用元素，保证整洁无干扰；且无后备文字 -->
+</video>
+
+<!-- 顶部主导航菜单 -->
+<ul class="nav-menu">
+    <!-- 首页 -->
+    <li class="nav-item">
+        <a href="HomeWeb.html"><span class="nav-link">首页</span></a>
+    </li>
+    <!-- 农业概况 -->
+    <li class="nav-item">
+        <a href="agriculture_overview.html">
+            <span class="nav-link">农业概况</span>
+        </a>
+        <ul class="dropdown">
+            <li><a href="agriculture_overview.html#history">种植布局</a></li>
+            <li><a href="agriculture_overview.html#modern">产量品质</a></li>
+            <li><a href="agriculture_overview.html#tech">灾害影响</a></li>
+            <li><a href="agriculture_overview.html#future">发展现状</a></li>
+        </ul>
+
+        <!-- 数据分析：新增下拉菜单，点击在新标签页跳转 -->
+    <li class="nav-item">
+        <!-- 修复数据分析主链接点击找不到页面的问题，改为阻止默认跳转 -->
+        <a href="javascript:void(0);">
+            <span class="nav-link">数据分析</span>
+        </a>
+        <!-- 鼠标悬浮显示的子菜单，提供跳转 123.html 和 124.html 的入口 -->
+        <ul class="dropdown">
+            <li><a href="YieldAnalysis.html" target="_blank">产量分析</a></li>
+            <li><a href="DateWeb.html" target="_blank">气象数据</a></li>
+        </ul>
+    </li>
+
+    <!-- 在线预测 -->
+    <li class="nav-item">
+        <a href="online_prediction.html">
+            <span class="nav-link">在线预测</span>
+        </a>
+        <ul class="dropdown">
+            <li><a href="online_prediction.html#yield">产量预测</a></li>
+            <li><a href="online_prediction.html#price">价格走势</a></li>
+            <li><a href="online_prediction.html#weather">灾害预警</a></li>
+            <li><a href="online_prediction.html#market">市场分析</a></li>
+        </ul>
+    </li>
+    <!-- 省份信息 -->
+    <li class="nav-item">
+        <a href="province_info.html">
+            <span class="nav-link">省份信息</span>
+        </a>
+        <ul class="dropdown">
+            <li><a href="province_info.html#north">华北地区</a></li>
+            <li><a href="province_info.html#east">华东地区</a></li>
+            <li><a href="province_info.html#west">东北地区</a></li>
+        </ul>
+    </li>
+    <!-- 我的记录 -->
+    <li class="nav-item">
+        <a href="my_records.html">
+            <span class="nav-link">我的记录</span>
+        </a>
+        <ul class="dropdown">
+            <li><a href="my_records.html#profile">个人中心</a></li>
+            <li><a href="my_records.html#history">历史查询</a></li>
+            <li><a href="my_records.html#favorites">我的收藏</a></li>
+            <li><a href="my_records.html#settings">系统设置</a></li>
+        </ul>
+    </li>
+</ul>
+
+<!-- 3D轮播区域 -->
+<div class="shell">
+    <div class="content">
+        <div class="item"></div>
+        <div class="item"></div>
+        <div class="item"></div>
+    </div>
+</div>
+
+<!-- 搜索栏 - 位于轮播图下方，包含输入框和搜索按钮
+<div class="search-container">
+    <div class="search-box">
+        <input type="text" id="searchInput" class="search-input" placeholder="请输入搜索关键词">
+        <button class="search-btn">搜索</button>
+    </div>
+</div>
+
+ 没有任何多余控件，没有任何交互干扰元素，视频背景自动循环且静音，无控制器，整洁美观 -->
+</body>
+<!-- ================== GSAP 动画脚本 ================== -->
+<script>
+    // 确保 DOM 元素全部加载完毕后执行入场动画
+    document.addEventListener("DOMContentLoaded", () => {
+        // 初始化 GSAP 时间轴，串联各个元素的动画，使进场效果具有层次感
+        const tl = gsap.timeline();
+
+        // 1. 导航栏容器从顶部淡入并下滑，增加弹性效果
+        tl.from(".nav-menu", {
+            y: -60,
+            opacity: 0,
+            duration: 1.2,
+            ease: "elastic.out(1, 0.7)" // 弹性缓动，呈现高级质感
+        })
+            // 2. 导航项依次淡入（stagger），错落有致
+            .from(".nav-item", {
+                y: -15,
+                opacity: 0,
+                duration: 0.6,
+                stagger: 0.1,
+                ease: "power2.out"
+            }, "-=0.8") // 提前 0.8 秒与导航栏动画重叠
+            // 3. 3D 轮播图从中心缩放并淡入，制造视觉焦点
+            .from(".shell", {
+                scale: 0.7,
+                opacity: 0,
+                y: 40,
+                duration: 1.5,
+                ease: "expo.out"
+            }, "-=0.6")
+            // 4. 底部搜索栏从下方平滑升起
+            .from(".search-container", {
+                y: 50,
+                opacity: 0,
+                duration: 1.2,
+                ease: "power3.out"
+            }, "-=1.0"); // 与 3D 轮播图动画稍微重叠，保持连贯性
+    });
+</script>
+</html>

@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>省份信息 - 农业大数据平台</title>
+    <!-- 引入 GSAP 动画库及 ScrollTrigger -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+    <style>
+        /* ================== 全局重置与基础样式 ================== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            background-color: #f4f7f6;
+            /* 浅色清爽背景 */
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            color: #333;
+            overflow-x: hidden;
+        }
+
+        a {
+            text-decoration: none;
+            color: inherit;
+        }
+
+        /* ================== 顶部导航菜单 (针对浅色背景调整) ================== */
+        .nav-menu {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 1000;
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            border: 1px solid rgba(255, 255, 255, 0.5);
+            border-radius: 40px;
+            display: flex;
+            align-items: center;
+            gap: 1.5rem;
+            list-style: none;
+            padding: 12px 40px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.05);
+            transition: all 0.3s;
+        }
+
+        .nav-menu.scrolled {
+            top: 10px;
+            padding: 10px 30px;
+            background: rgba(255, 255, 255, 0.95);
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
+        }
+
+        .nav-item {
+            position: relative;
+            list-style: none;
+            padding: 5px 10px;
+        }
+
+        .nav-link {
+            color: #333;
+            /* 浅色背景下使用深色文字 */
+            font-size: 1.05rem;
+            font-weight: 600;
+            padding: 6px 8px;
+            display: inline-block;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            position: relative;
+        }
+
+        .nav-link::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            width: 0;
+            height: 2px;
+            background-color: #4CAF50;
+            transition: all 0.3s ease;
+            transform: translateX(-50%);
+        }
+
+        .nav-item:hover .nav-link::after,
+        .nav-item.active .nav-link::after {
+            width: 80%;
+        }
+
+        .nav-item:hover .nav-link,
+        .nav-item.active .nav-link {
+            color: #4CAF50;
+        }
+
+        /* 下拉菜单 */
+        .dropdown {
+            position: absolute;
+            top: 100%;
+            left: 50%;
+            transform: translateX(-50%) translateY(20px);
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(15px);
+            min-width: 130px;
+            border-radius: 12px;
+            padding: 10px 0;
+            list-style: none;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.4s;
+            margin-top: 15px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.1);
+            border: 1px solid rgba(0, 0, 0, 0.05);
+            z-index: 1001;
+        }
+
+        .nav-item::before {
+            content: '';
+            position: absolute;
+            top: 100%;
+            left: 0;
+            width: 100%;
+            height: 30px;
+        }
+
+        .nav-item:hover .dropdown {
+            opacity: 1;
+            visibility: visible;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        .dropdown li {
+            padding: 12px 24px;
+            color: #555;
+            text-align: center;
+            transition: 0.3s;
+            font-weight: 500;
+        }
+
+        .dropdown li:hover {
+            color: #4CAF50;
+            background: rgba(76, 175, 80, 0.05);
+        }
+
+        /* ================== 页面标题 ================== */
+        .page-header {
+            padding: 150px 20px 60px;
+            text-align: center;
+            background: linear-gradient(135deg, #E8F5E9, #C8E6C9);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .page-title {
+            font-size: 3rem;
+            color: #2E7D32;
+            margin-bottom: 20px;
+            font-weight: 800;
+        }
+
+        .page-subtitle {
+            font-size: 1.2rem;
+            color: #555;
+            max-width: 700px;
+            margin: 0 auto;
+        }
+
+        /* ================== 省份卡片网格 ================== */
+        .region-section {
+            padding: 60px 10%;
+        }
+
+        .region-title {
+            font-size: 2rem;
+            color: #333;
+            margin-bottom: 40px;
+            border-left: 6px solid #4CAF50;
+            padding-left: 15px;
+        }
+
+        .cards-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 30px;
+        }
+
+        .province-card {
+            background: #fff;
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.06);
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            cursor: pointer;
+            position: relative;
+        }
+
+        .province-card:hover {
+            transform: translateY(-15px);
+            box-shadow: 0 20px 40px rgba(76, 175, 80, 0.15);
+        }
+
+        .card-img-wrap {
+            height: 180px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .card-img-wrap img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform 0.6s;
+        }
+
+        .province-card:hover .card-img-wrap img {
+            transform: scale(1.1);
+        }
+
+        .province-badge {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            background: rgba(255, 255, 255, 0.9);
+            color: #2E7D32;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 0.9rem;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .card-body {
+            padding: 25px;
+        }
+
+        .card-title {
+            font-size: 1.4rem;
+            color: #333;
+            margin-bottom: 15px;
+            font-weight: bold;
+        }
+
+        .data-list {
+            list-style: none;
+        }
+
+        .data-list li {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px dashed #eee;
+            font-size: 0.95rem;
+            color: #666;
+        }
+
+        .data-list li:last-child {
+            border-bottom: none;
+        }
+
+        .data-value {
+            font-weight: bold;
+            color: #4CAF50;
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- 导航栏 -->
+    <ul class="nav-menu">
+        <li class="nav-item">
+            <a href="HomeWeb.html"><span class="nav-link">首页</span></a>
+        </li>
+        <li class="nav-item">
+            <a href="agriculture_overview.html">
+                <span class="nav-link">农业概况</span>
+            </a>
+            <ul class="dropdown">
+                <li><a href="agriculture_overview.html#history">种植布局</a></li>
+                <li><a href="agriculture_overview.html#modern">产量品质</a></li>
+                <li><a href="agriculture_overview.html#tech">灾害影响</a></li>
+                <li><a href="agriculture_overview.html#future">发展现状</a></li>
+            </ul>
+        </li>
+        <li class="nav-item">
+            <!-- 数据分析点击后网页跳转 -->
+            <a href="DateWeb.html"><span class="nav-link">数据分析</span></a>
+        </li>
+        <li class="nav-item">
+            <a href="online_prediction.html">
+                <span class="nav-link">在线预测</span>
+            </a>
+            <ul class="dropdown">
+                <li><a href="online_prediction.html#yield">产量预测</a></li>
+                <li><a href="online_prediction.html#price">价格走势</a></li>
+                <li><a href="online_prediction.html#weather">灾害预警</a></li>
+                <li><a href="online_prediction.html#market">市场分析</a></li>
+            </ul>
+        </li>
+        <li class="nav-item active">
+            <a href="province_info.html">
+                <span class="nav-link">省份信息</span>
+            </a>
+            <ul class="dropdown">
+                <li><a href="#north">华北地区</a></li>
+                <li><a href="#east">华东地区</a></li>
+                <li><a href="#west">东北地区</a></li>
+            </ul>
+        </li>
+        <li class="nav-item">
+            <a href="my_records.html">
+                <span class="nav-link">我的记录</span>
+            </a>
+            <ul class="dropdown">
+                <li><a href="my_records.html#profile">个人中心</a></li>
+                <li><a href="my_records.html#history">历史查询</a></li>
+                <li><a href="my_records.html#favorites">我的收藏</a></li>
+                <li><a href="my_records.html#settings">系统设置</a></li>
+            </ul>
+        </li>
+    </ul>
+
+    <!-- 页面头部 -->
+    <header class="page-header">
+        <h1 class="page-title">全国各省农业数据一览</h1>
+        <p class="page-subtitle">深入了解各地区农业发展特色、主要农作物产量及气候环境优势，为农业布局提供区域性数据支撑。</p>
+    </header>
+
+    <!-- 华北地区 -->
+    <section class="region-section" id="north">
+        <h2 class="region-title gs-fade">华北地区 (小麦、玉米主产区)</h2>
+        <div class="cards-container">
+            <div class="province-card gs-fade">
+                <div class="card-img-wrap">
+                    <img src="https://t8.baidu.com/it/u=1642408436,2216328733&fm=3031&app=3031&size=r4,3&q=100&n=0&g=11n&f=JPEG&fmt=auto&maxorilen2heic=2000000?s=D9BA6ED916A9E97A001F0E3F0300D04E"
+                        alt="山东">
+                    <span class="province-badge">山东省</span>
+                </div>
+                <div class="card-body">
+                    <h3 class="card-title">农业大省，全国前列</h3>
+                    <ul class="data-list">
+                        <li><span>主要作物</span> <span class="data-value">小麦、玉米、花生</span></li>
+                        <li><span>年总产量</span> <span class="data-value">约 5500 万吨</span></li>
+                        <li><span>优势产业</span> <span class="data-value">设施蔬菜、水果</span></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="province-card gs-fade">
+                <div class="card-img-wrap">
+                    <img src="https://t9.baidu.com/it/u=166075909,3939119984&fm=3031&app=3031&size=w931&q=100&n=0&g=11n&f=JPEG&fmt=auto&maxorilen2heic=2000000?s=B19A1FD0CE1C46CC78182C740300E0F0"
+                        alt="河南">
+                    <span class="province-badge">河南省</span>
+                </div>
+                <div class="card-body">
+                    <h3 class="card-title">中原粮仓，天下粮仓</h3>
+                    <ul class="data-list">
+                        <li><span>主要作物</span> <span class="data-value">冬小麦、夏玉米</span></li>
+                        <li><span>年总产量</span> <span class="data-value">约 6800 万吨</span></li>
+                        <li><span>优势产业</span> <span class="data-value">粮食深加工</span></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 华东地区 -->
+    <section class="region-section" id="east" style="background-color: #fff;">
+        <h2 class="region-title gs-fade">华东地区 (鱼米之乡)</h2>
+        <div class="cards-container">
+            <div class="province-card gs-fade">
+                <div class="card-img-wrap">
+                    <img src="https://t8.baidu.com/it/u=1784074429,2567145627&fm=3035&app=3035&size=r4,3&q=100&n=0&g=11n&f=JPEG&fmt=auto&maxorilen2heic=2000000?s=5BD207C14E0B354754B48B2003004053"
+                        alt="江苏">
+                    <span class="province-badge">江苏省</span>
+                </div>
+                <div class="card-body">
+                    <h3 class="card-title">鱼米之乡，精细农业</h3>
+                    <ul class="data-list">
+                        <li><span>主要作物</span> <span class="data-value">水稻、小麦、油菜</span></li>
+                        <li><span>水产养殖</span> <span class="data-value">大闸蟹、淡水鱼</span></li>
+                        <li><span>优势产业</span> <span class="data-value">高附加值特色农业</span></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="province-card gs-fade">
+                <div class="card-img-wrap">
+                    <img src="https://t8.baidu.com/it/u=2845471400,150944795&fm=3031&app=3031&size=r3,4&q=100&n=0&g=11n&f=JPEG&fmt=auto&maxorilen2heic=2000000?s=1308B7EA7E69AECC1CB98F340300D057"
+                        alt="浙江">
+                    <span class="province-badge">浙江省</span>
+                </div>
+                <div class="card-body">
+                    <h3 class="card-title">丘陵地貌，茶果飘香</h3>
+                    <ul class="data-list">
+                        <li><span>主要作物</span> <span class="data-value">茶叶、柑橘、杨梅</span></li>
+                        <li><span>农业特色</span> <span class="data-value">立体农业、生态农业</span></li>
+                        <li><span>优势产业</span> <span class="data-value">龙井茶、竹笋</span></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 西部地区 (以黑龙江为代表的东北也常被单独列，这里为排版暂放) -->
+    <section class="region-section" id="west">
+        <h2 class="region-title gs-fade">东北及西部 (大粮仓与特色农产品)</h2>
+        <div class="cards-container">
+            <div class="province-card gs-fade">
+                <div class="card-img-wrap">
+                    <img src="https://t9.baidu.com/it/u=1638389677,801821566&fm=3031&app=3031&size=r1,1&q=100&n=0&g=11n&f=JPEG&fmt=auto&maxorilen2heic=2000000?s=FBA29F44CEAE730D6A1518F00300C0B0"
+                        alt="黑龙江">
+                    <span class="province-badge">黑龙江省</span>
+                </div>
+                <div class="card-body">
+                    <h3 class="card-title">黑土肥沃，大国粮仓</h3>
+                    <ul class="data-list">
+                        <li><span>主要作物</span> <span class="data-value">大豆、水稻、玉米</span></li>
+                        <li><span>土壤条件</span> <span class="data-value">珍贵黑土地</span></li>
+                        <li><span>优势产业</span> <span class="data-value">大规模机械化种植</span></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="province-card gs-fade">
+                <div class="card-img-wrap">
+                    <img src="https://t9.baidu.com/it/u=782126369,4248687641&fm=3031&app=3031&size=w931&q=100&n=0&g=11n&f=JPEG&fmt=auto&maxorilen2heic=2000000?s=0D96F6B24C5A6DEF502D44610300607F"
+                        alt="新疆">
+                    <span class="province-badge">新疆维吾尔自治区</span>
+                </div>
+                <div class="card-body">
+                    <h3 class="card-title">光照充足，瓜果之乡</h3>
+                    <ul class="data-list">
+                        <li><span>主要作物</span> <span class="data-value">棉花、番茄、葡萄</span></li>
+                        <li><span>气候特点</span> <span class="data-value">日照长，昼夜温差大</span></li>
+                        <li><span>优势产业</span> <span class="data-value">优质长绒棉</span></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <script>
+        gsap.registerPlugin(ScrollTrigger);
+
+        document.addEventListener("DOMContentLoaded", () => {
+            // 导航栏滚动变色
+            window.addEventListener('scroll', () => {
+                const nav = document.querySelector('.nav-menu');
+                if (window.scrollY > 50) nav.classList.add('scrolled');
+                else nav.classList.remove('scrolled');
+            });
+
+            // 头部动画
+            gsap.from(".page-title", { y: -30, opacity: 0, duration: 1, ease: "power3.out" });
+            gsap.from(".page-subtitle", { y: 20, opacity: 0, duration: 1, ease: "power3.out", delay: 0.2 });
+
+            // 滚动显现动画
+            const fadeElements = document.querySelectorAll(".gs-fade");
+            fadeElements.forEach((elem) => {
+                gsap.from(elem, {
+                    scrollTrigger: {
+                        trigger: elem,
+                        start: "top 85%",
+                        toggleActions: "play none none reverse"
+                    },
+                    y: 40,
+                    opacity: 0,
+                    duration: 0.8,
+                    ease: "power2.out"
+                });
+            });
+        });
+    </script>
+</body>
+
+</html>

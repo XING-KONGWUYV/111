@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>农业概况 - 智慧农业官网</title>
+    <!-- 引入 GSAP 动画库及 ScrollTrigger 插件，实现丝滑流畅的交互动画和滚动动画 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+    <style>
+        /* ================== 全局重置与基础样式 ================== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html {
+            scroll-behavior: smooth;
+            /* 平滑滚动 */
+        }
+
+        body {
+            background-color: #051005;
+            /* 深绿色背景，符合农业主题 */
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            color: #fff;
+            overflow-x: hidden;
+        }
+
+        /* 隐藏 a 标签默认样式 */
+        a {
+            text-decoration: none;
+            color: inherit;
+        }
+
+        /* ================== 顶部导航菜单区域 (复用主页样式) ================== */
+        .nav-menu {
+            position: fixed;
+            top: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 1000;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 40px;
+            display: flex;
+            align-items: center;
+            gap: 1.5rem;
+            list-style: none;
+            padding: 12px 40px;
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.3);
+            transition: all 0.3s ease;
+        }
+
+        .nav-menu.scrolled {
+            top: 10px;
+            background: rgba(10, 20, 10, 0.85);
+            padding: 10px 30px;
+        }
+
+        .nav-item {
+            position: relative;
+            list-style: none;
+            padding: 5px 10px;
+        }
+
+        .nav-link {
+            color: #ffffff;
+            font-size: 1.05rem;
+            font-weight: 500;
+            letter-spacing: 1px;
+            padding: 6px 8px;
+            display: inline-block;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            white-space: nowrap;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+            position: relative;
+        }
+
+        .nav-link::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            width: 0;
+            height: 2px;
+            background-color: #fff;
+            transition: all 0.3s ease;
+            transform: translateX(-50%);
+            border-radius: 2px;
+        }
+
+        .nav-item:hover .nav-link::after {
+            width: 80%;
+        }
+
+        .nav-item:hover .nav-link {
+            color: #4CAF50;
+            /* 悬停变为农业绿 */
+            transform: translateY(-2px);
+        }
+
+        /* 下拉菜单区域 */
+        .dropdown {
+            position: absolute;
+            top: 100%;
+            left: 50%;
+            transform: translateX(-50%) translateY(20px);
+            background: rgba(15, 25, 15, 0.85);
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            min-width: 130px;
+            border-radius: 12px;
+            padding: 10px 0;
+            list-style: none;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.4s cubic-bezier(0.165, 0.84, 0.44, 1);
+            margin-top: 15px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.4);
+            border: 1px solid rgba(76, 175, 80, 0.3);
+            z-index: 1001;
+        }
+
+        .nav-item::before {
+            content: '';
+            position: absolute;
+            top: 100%;
+            left: 0;
+            width: 100%;
+            height: 30px;
+            background: transparent;
+        }
+
+        .nav-item:hover .dropdown {
+            opacity: 1;
+            visibility: visible;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        .dropdown li {
+            padding: 12px 24px;
+            color: rgba(255, 255, 255, 0.85);
+            font-size: 0.95rem;
+            white-space: nowrap;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            text-align: center;
+            letter-spacing: 0.5px;
+        }
+
+        .dropdown li:hover {
+            color: #4CAF50;
+            background-color: rgba(76, 175, 80, 0.1);
+            transform: scale(1.05);
+        }
+
+        .dropdown li a {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* ================== 页面内容区域 ================== */
+        .hero {
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+            background: url('https://img95.699pic.com/photo/50064/3483.jpg_wh860.jpg') center/cover no-repeat;
+        }
+
+        .hero::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(to bottom, rgba(0, 0, 0, 0.6), rgba(5, 16, 5, 1));
+            z-index: 1;
+        }
+
+        .hero-content {
+            position: relative;
+            z-index: 2;
+            text-align: center;
+            padding: 0 20px;
+        }
+
+        .hero-title {
+            font-size: 4rem;
+            font-weight: 700;
+            margin-bottom: 20px;
+            letter-spacing: 4px;
+            background: linear-gradient(135deg, #A8E063, #56AB2F);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 10px 30px rgba(86, 171, 47, 0.3);
+        }
+
+        .hero-subtitle {
+            font-size: 1.5rem;
+            color: #ddd;
+            max-width: 600px;
+            margin: 0 auto;
+            line-height: 1.6;
+        }
+
+        /* 章节通用样式 */
+        section {
+            padding: 100px 10%;
+            position: relative;
+            z-index: 2;
+        }
+
+        .section-title {
+            font-size: 2.5rem;
+            margin-bottom: 60px;
+            text-align: center;
+            color: #fff;
+            position: relative;
+            display: inline-block;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+
+        .section-title::after {
+            content: '';
+            position: absolute;
+            bottom: -15px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 60px;
+            height: 4px;
+            background: #4CAF50;
+            border-radius: 2px;
+        }
+
+        /* ================== 卡片布局 (历史与现代) ================== */
+        .card-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 40px;
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            overflow: hidden;
+            backdrop-filter: blur(10px);
+            transition: all 0.4s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-10px);
+            border-color: rgba(76, 175, 80, 0.5);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+        }
+
+        .card-img {
+            width: 100%;
+            height: 200px;
+            object-fit: cover;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .card-content {
+            padding: 30px;
+        }
+
+        .card-title {
+            font-size: 1.5rem;
+            color: #4CAF50;
+            margin-bottom: 15px;
+        }
+
+        .card-desc {
+            color: #aaa;
+            line-height: 1.8;
+            font-size: 1rem;
+        }
+
+        /* ================== 智慧技术特色展示 ================== */
+        .tech-feature {
+            display: flex;
+            align-items: center;
+            gap: 50px;
+            margin-bottom: 80px;
+        }
+
+        .tech-feature:nth-child(even) {
+            flex-direction: row-reverse;
+        }
+
+        .tech-img {
+            flex: 1;
+            border-radius: 20px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            overflow: hidden;
+        }
+
+        .tech-img img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+            transition: transform 0.5s;
+        }
+
+        .tech-img:hover img {
+            transform: scale(1.05);
+        }
+
+        .tech-text {
+            flex: 1;
+        }
+
+        .tech-text h3 {
+            font-size: 2rem;
+            color: #A8E063;
+            margin-bottom: 20px;
+        }
+
+        .tech-text p {
+            font-size: 1.1rem;
+            color: #ccc;
+            line-height: 1.8;
+            margin-bottom: 20px;
+        }
+
+        /* ================== 页脚 ================== */
+        footer {
+            text-align: center;
+            padding: 40px;
+            background: #020802;
+            color: #666;
+            border-top: 1px solid rgba(255, 255, 255, 0.05);
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- 顶部主导航菜单 -->
+    <ul class="nav-menu">
+        <li class="nav-item">
+            <a href="HomeWeb.html"><span class="nav-link">首页</span></a>
+        </li>
+        <li class="nav-item">
+            <a href="agriculture_overview.html">
+                <span class="nav-link">农业概况</span>
+            </a>
+            <ul class="dropdown">
+                <li><a href="#history">种植布局</a></li>
+                <li><a href="#modern">产量品质</a></li>
+                <li><a href="#tech">灾害影响</a></li>
+                <li><a href="#future">发展现状</a></li>
+            </ul>
+        </li>
+        <li class="nav-item">
+            <!-- 数据分析点击后网页跳转 -->
+            <a href="DateWeb.html"><span class="nav-link">数据分析</span></a>
+        </li>
+        <li class="nav-item">
+            <a href="online_prediction.html">
+                <span class="nav-link">在线预测</span>
+            </a>
+            <ul class="dropdown">
+                <li><a href="online_prediction.html#yield">产量预测</a></li>
+                <li><a href="online_prediction.html#price">价格走势</a></li>
+                <li><a href="online_prediction.html#weather">灾害预警</a></li>
+                <li><a href="online_prediction.html#market">市场分析</a></li>
+            </ul>
+        </li>
+        <li class="nav-item">
+            <a href="province_info.html">
+                <span class="nav-link">省份信息</span>
+            </a>
+            <ul class="dropdown">
+                <li><a href="province_info.html#north">华北地区</a></li>
+               
+                <li><a href="province_info.html#east">华东地区</a></li>
+                <li><a href="province_info.html#west">东北地区</a></li>
+            </ul>
+        </li>
+        <li class="nav-item">
+            <a href="my_records.html">
+                <span class="nav-link">我的记录</span>
+            </a>
+            <ul class="dropdown">
+                <li><a href="my_records.html#profile">个人中心</a></li>
+                <li><a href="my_records.html#history">历史查询</a></li>
+                <li><a href="my_records.html#favorites">我的收藏</a></li>
+                <li><a href="my_records.html#settings">系统设置</a></li>
+            </ul>
+        </li>
+    </ul>
+
+    <!-- 首屏 Banner -->
+    <header class="hero">
+        <div class="hero-content">
+            <h1 class="hero-title">气候脉络下的农业发展</h1>
+            <p class="hero-subtitle">气候变化重塑农业版图，气候适应型农业是保障粮食安全的必经之路。</p>
+        </div>
+    </header>
+
+    <!-- 种植布局 -->
+    <section id="history">
+        <h2 class="section-title gs-reveal">气候决定种植结构与熟制</h2>
+        <div class="card-grid">
+            <div class="card gs-reveal">
+                <img src="https://vcg00.cfp.cn/creative/vcg/800/new/VCG41N2208957177.jpg"
+                    alt="原始农业" class="card-img">
+                <div class="card-content">
+                    <h3 class="card-title">黑龙江为为寒温带大陆性气候</h3>
+                    <p class="card-desc">有效积温1600-2800摄氏度，无霜期100-500天，一年一熟是全省基本耕作制度。</p>
+                </div>
+            </div>
+            <div class="card gs-reveal">
+                <img src="https://t7.baidu.com/it/u=4198180596,1982220423&fm=3031&app=3031&size=r1,1&q=100&n=0&g=11n&f=JPEG&fmt=auto&maxorilen2heic=2000000?s=9A206E85C622FEEC000D8A620300C072"
+                    alt="传统农业" class="card-img">
+                <div class="card-content">
+                    <h3 class="card-title">热量南北差异大</h3>
+                    <p class="card-desc">形成6条积温带，作物布局严格按照积温区划，主要为水稻、玉米、大豆。</p>
+                </div>
+            </div>
+            <div class="card gs-reveal">
+                <img src="https://t8.baidu.com/it/u=3206174229,3131957510&fm=3035&app=3035&size=w931&q=100&n=0&g=11n&f=JPEG&fmt=auto&maxorilen2heic=2000000?s=B1B05B95CA3FD6CC1098D97403007068"
+                    alt="机械化农业" class="card-img">
+                <div class="card-content">
+                    <h3 class="card-title">核心作物规模（2025年）</h3>
+                    <p class="card-desc">玉米829.8亿斤位居全国第一，大豆143.8亿斤位居全国第一，水稻582.7亿斤位居全国第二。</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 产量品质-->
+    <section id="modern" style="background: rgba(255,255,255,0.02);">
+        <h2 class="section-title gs-reveal">产量品质</h2>
+        <div class="tech-feature gs-reveal">
+            <div class="tech-img">
+                <img src="https://vcg02.cfp.cn/creative/vcg/800/new/VCG41N1284784508.jpg"
+                    alt="规模化种植">
+            </div>
+            <div class="tech-text">
+                <h3>光热水条件塑造的产量与品质现状</h3>
+                <p>夏季光照足，昼夜温差大，光热水同季，利于干物质与养分积累，作物品质优、营养价值高。</p>
+                <p>粮食总产量连续16年全国第一，但单产提升空间受气候限制。</p>
+            </div>
+        </div>
+        <div class="tech-feature gs-reveal">
+            <div class="tech-img">
+                <img src="https://vcg01.cfp.cn/creative/vcg/800/new/VCG41N1607057297.jpg"
+                    alt="生态农业">
+            </div>
+            <div class="tech-text">
+                <h3>光热水条件综合影响</h3>
+                <p>光、热、水在生长季集中匹配，使黑龙江具备发展优质、高产粮食作物的天然优势。</p>
+                <p>同时，热量不足、降水时空不均、春秋气温波动大，也成为限制单产、影响稳产的主要气候约束。</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- 灾害影响 -->
+    <section id="tech">
+        <h2 class="section-title gs-reveal">灾害影响下的生产稳定性</h2>
+        <div class="card-grid">
+            <div class="card gs-reveal">
+                <img src="https://vcg05.cfp.cn/creative/vcg/nowarter800/new/VCG41N1091522148.jpg?x-oss-process=image/format,webp"
+                    alt="物联网" class="card-img">
+                <div class="card-content">
+                    <h3 class="card-title">典型影响</h3>
+                    <p class="card-desc">春播期倒春寒、春涝导致播期推迟、烂种、缺苗；生长期低温冷害导致作物生育期延迟、灌浆不充分；成熟期早霜冻造成大幅减产、品质下降。</p>
+                </div>
+            </div>
+            <div class="card gs-reveal">
+                <img src="https://t7.baidu.com/it/u=3175003421,697894351&fm=3031&app=3031&size=w931&q=100&n=0&g=11n&f=JPEG&fmt=auto&maxorilen2heic=2000000?s=E3B430C0822EF8EC30B27A190300C0DC"
+                    alt="无人机" class="card-img">
+                <div class="card-content">
+                    <h3 class="card-title">现状应对</h3>
+                    <p class="card-desc">大面积采用地膜覆盖、大棚育秧、早熟品种、适期早播等避灾技术。农业气象预警与精准服务覆盖率提升，灾害损失可控但仍显著。</p>
+                </div>
+            </div>
+            <div class="card gs-reveal">
+                <img src="https://t8.baidu.com/it/u=896098428,1461513122&fm=3035&app=3035&size=r4,3&q=100&n=0&g=11n&f=JPEG&fmt=auto&maxorilen2heic=2000000?s=5A5129C0D001194F7861ED08030070D1"
+                    alt="大数据" class="card-img">
+                <div class="card-content">
+                    <h3 class="card-title">大数据分析</h3>
+                    <p class="card-desc">汇聚气象、土壤、市场等多维数据，通过AI算法预测产量、病虫害及市场价格，为农业决策提供科学依据。</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 发展现状 -->
+    <section id="future" style="background: rgba(255,255,255,0.02);">
+        <h2 class="section-title gs-reveal">气候约束下的农业现代化</h2>
+        <div class="tech-feature gs-reveal">
+            <div class="tech-img">
+                <img src="https://vcg02.cfp.cn/creative/vcg/nowater800/new/VCG211401180006.jpg?x-oss-process=image/format,webp" alt="垂直农业">
+            </div>
+            <div class="tech-text">
+                <h3>特色农业协同产业链</h3>
+                <p>气候冷凉、农时集中，规模化生产，农机化率95%+，全国领先。为弥补热量不足，温室、大棚快速发展。依托冷凉气候发展优势产业：寒地水稻、高蛋白大豆、高淀粉玉米、食用菌、青贮玉米。</p>
+                <p>气候决定原料结构，形成玉米深加工、大豆加工、稻米加工三大集群，“粮头食尾”“农头工尾”格局稳定。</p>
+            </div>
+        </div>
+    </section>
+
+    <footer>
+        <p>&copy; 2026 智慧农业系统. 保留所有权利。</p>
+    </footer>
+
+    <!-- ================== GSAP 动画脚本 ================== -->
+    <script>
+        // 确保 DOM 元素全部加载完毕后执行入场动画
+        document.addEventListener("DOMContentLoaded", () => {
+            // 初始化 GSAP 时间轴，串联各个元素的动画，使进场效果具有层次感
+            const tl = gsap.timeline();
+
+            // 1. 导航栏容器从顶部淡入并下滑，增加弹性效果
+            tl.from(".nav-menu", {
+                y: -60,
+                opacity: 0,
+                duration: 1.2,
+                ease: "elastic.out(1, 0.7)" // 弹性缓动，呈现高级质感
+            })
+                // 2. 导航项依次淡入（stagger），错落有致
+                .from(".nav-item", {
+                    y: -15,
+                    opacity: 0,
+                    duration: 0.6,
+                    stagger: 0.1,
+                    ease: "power2.out"
+                }, "-=0.8") // 提前 0.8 秒与导航栏动画重叠
+                // 3. 3D 轮播图从中心缩放并淡入，制造视觉焦点
+                .from(".shell", {
+                    scale: 0.7,
+                    opacity: 0,
+                    y: 40,
+                    duration: 1.5,
+                    ease: "expo.out"
+                }, "-=0.6")
+                // 4. 底部搜索栏从下方平滑升起
+                .from(".search-container", {
+                    y: 50,
+                    opacity: 0,
+                    duration: 1.2,
+                    ease: "power3.out"
+                }, "-=1.0"); // 与 3D 轮播图动画稍微重叠，保持连贯性
+        });
+    </script>
+</body>
+
+</html>
